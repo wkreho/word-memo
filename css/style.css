@@ -281,3 +281,19 @@ body.quiz-active { height: 100dvh; }
 /* 비정상적으로 긴 사용자 데이터도 잘라내지 않습니다. 일반 데스크탑에서는 필요 없습니다. */
 body.allow-scroll { overflow-y: auto; }
 body.allow-scroll .quiz-shell { height: auto; min-height: 100%; max-height: none; }
+
+/* 두 모드는 공통 표와 퀴즈 레이아웃을 사용합니다. */
+.mode-header { width: min(100%, 1120px); margin: 0 auto 16px; }
+.mode-header h1 { font-size: clamp(1.4rem, 4vw, 1.85rem); margin-bottom: 10px; }
+.column-controls { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+#korean-quiz-description { margin: 12px 0; color: #ccc; }
+.question-label { color: #bbb; font-size: 0.9rem; margin-bottom: 6px; }
+#question.meaning-question { font-size: clamp(20px, 2.2vw, 28px); }
+#question-example-panel { margin-top: 16px; }
+#question-example { font-size: clamp(18px, 1.7vw, 23px); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+body.quiz-active { display: flex; flex-direction: column; gap: 10px; }
+body.quiz-active .mode-header { flex: none; margin-bottom: 0; }
+body.quiz-active .mode-header h1 { font-size: 1rem; margin-bottom: 6px; }
+body.quiz-active .mode-header .toolbar { margin-bottom: 0; }
+body.quiz-active .quiz-shell { flex: 1; height: auto; max-height: none; }
+body.allow-scroll .quiz-shell { min-height: auto; }

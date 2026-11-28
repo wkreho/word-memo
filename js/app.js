@@ -1,6 +1,6 @@
 // Use one version for the module graph and its deck data.
-const assetVersion = new URL(import.meta.url).search || '?v=3';
-const [{ catalog, folderRoots }, { startQuiz }, { createDeckTree }, { deckLayout, migrateProgress }] = await Promise.all([
+const assetVersion = new URL(import.meta.url).search || '?v=5';
+const [{ catalog, folderRoots }, { startQuiz }, { createDeckTree }, { deckLayout, migrateProgress, koreanDeckLayout, migrateKoreanProgress }] = await Promise.all([
   import('../data/catalog.js' + assetVersion),
   import('./quiz.js' + assetVersion),
   import('./deck-tree.js' + assetVersion),
@@ -27,11 +27,17 @@ const quizRowData = new WeakMap();
 const deckDialog = $('deck-dialog');
 const deckButton = $('deck-btn');
 const decksById = new Map(catalog.map(deck => [deck.id, deck]));
-const storageKey = 'word-memo.progress.v1';
+// 영어의 기존 키와 ID는 유지하고 국어 기록만 별도 저장합니다.
+let mode = 'english';
+const modeStates = new Map();
+const modeButtons = [...document.querySelectorAll('[data-mode]')];
+const storageKeys = { english: 'word-memo.progress.v1', korean: 'word-memo.korean.progress.v1' };
+const modeCatalog = () => catalog.filter(deck => (deck.mode || 'english') === mode);
+const missingExample = '등록된 예문이 없습니다';
 
-function readProgress() {
+function readProgress(readMode = mode) {
   try {
-    return JSON.parse(localStorage.getItem(storageKey)) || {};
+    return JSON.parse(localStorage.getItem(storageKeys[readMode])) || {};
   } catch {
     return {};
   }
@@ -44,7 +50,7 @@ function validWordId(id) {
 }
 
 const saved = migrateProgress(readProgress());
-const checkedIds = new Set(Array.isArray(saved.checked) ? saved.checked.filter(validWordId) : []);
+let checkedIds = new Set(Array.isArray(saved.checked) ? saved.checked.filter(validWordId) : []);
 let selectedIds = [];
 let activeDeckLoad = null;
 let column = saved.column === 'synonyms' ? 'synonyms' : 'english';
@@ -52,8 +58,9 @@ let hoveredColumn = null;
 
 function saveProgress() {
   try {
-    localStorage.setItem(storageKey, JSON.stringify({
+    localStorage.setItem(storageKeys[mode], JSON.stringify({
       deckLayout,
+      ...(mode === 'korean' ? { koreanDeckLayout } : {}),
       selected: selectedIds,
       checked: [...checkedIds],
       column
@@ -65,13 +72,13 @@ function saveProgress() {
 }
 
 function setColumn(next) {
-  column = next;
-  $('detail-heading').textContent = column === 'english' ? '영어 정의' : '동의어';
+  column = mode === 'korean' ? 'example' : next;
+  $('detail-heading').textContent = mode === 'korean' ? '예문' : column === 'english' ? '영어 정의' : '동의어';
   document.querySelectorAll('[data-column]').forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.column === column));
   });
   getDataRows().forEach(row => {
-    row.cells[2].textContent = quizRowData.get(row)[column];
+    row.cells[2].textContent = quizRowData.get(row)[column] || (mode === 'korean' ? missingExample : '');
   });
 }
 
@@ -82,7 +89,71 @@ document.querySelectorAll('[data-column]').forEach(button => {
   });
 });
 
-const deckTree = createDeckTree($('deck-tree'), catalog, $('deck-draft-count'), folderRoots);
+let deckTree;
+function updateModeUI() {
+  modeButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
+  $('english-columns').hidden = mode === 'korean';
+  $('meaning-heading').textContent = mode === 'korean' ? '뜻' : '한국어';
+  $('hidden-column').querySelector('[value="1"]').textContent = mode === 'korean' ? '뜻' : '한국어';
+  $('hidden-column').querySelector('[value="2"]').textContent = mode === 'korean' ? '예문' : '영어 정의 / 동의어';
+  $('english-directions').hidden = mode === 'korean';
+  $('korean-quiz-description').hidden = mode !== 'korean';
+  $('quiz-title').textContent = mode === 'korean' ? '국어 퀴즈' : '영어 퀴즈';
+  $('deck-tree').replaceChildren();
+  deckTree = createDeckTree($('deck-tree'), modeCatalog(), $('deck-draft-count'), folderRoots);
+  setColumn(column);
+}
+
+function rememberMode() {
+  const fragment = document.createDocumentFragment();
+  const state = {
+    fragment, checkedIds, selectedIds, column, hiddenColumn: hiddenColumn.value,
+    rangeStart: rangeStart.value, rangeEnd: rangeEnd.value,
+    selectedText: $('selected-decks').textContent, loadText: loadStatus.textContent,
+    selectionText: selectionStatus.textContent, scroll: window.scrollY
+  };
+  getDataRows().forEach(row => fragment.appendChild(row));
+  modeStates.set(mode, state);
+}
+
+function switchMode(next) {
+  if (next === mode || !storageKeys[next] || !$('quiz-view').hidden) return;
+  if (activeDeckLoad) {
+    activeDeckLoad.abort();
+    activeDeckLoad = null;
+    loadStatus.textContent = '총 ' + tableBody.rows.length + '단어 · ' + selectedIds.length + '개 단어장';
+  }
+  deckDialog.close();
+  quizSetup.close();
+  rememberMode();
+  mode = next;
+  hoveredColumn = null;
+  const state = modeStates.get(mode);
+  const progress = state ? null : mode === 'english' ? migrateProgress(readProgress()) : migrateKoreanProgress(readProgress());
+  checkedIds = state?.checkedIds || new Set(Array.isArray(progress?.checked) ? progress.checked.filter(validWordId) : []);
+  selectedIds = state?.selectedIds || [];
+  column = state?.column || (progress?.column === 'synonyms' ? 'synonyms' : 'english');
+  hiddenColumn.value = state?.hiddenColumn ?? '';
+  rangeStart.value = state?.rangeStart ?? '';
+  rangeEnd.value = state?.rangeEnd ?? '';
+  $('storage-status').hidden = true;
+  updateModeUI();
+  tableBody.replaceChildren(state?.fragment || document.createDocumentFragment());
+  table.setAttribute('aria-busy', 'false');
+  updateRowColors();
+  updateHiddenColumn();
+  quizButton.disabled = !tableBody.rows.length;
+  $('selected-decks').textContent = state?.selectedText || '단어장을 선택해 주세요.';
+  loadStatus.textContent = state?.loadText || '총 0단어 · 0개 단어장';
+  selectionStatus.textContent = state?.selectionText || '';
+  window.scrollTo(0, state?.scroll || 0);
+  if (!state) {
+    const savedSelection = Array.isArray(progress?.selected) ? progress.selected : [];
+    const ids = modeCatalog().filter(deck => savedSelection.includes(deck.id)).map(deck => deck.id);
+    if (ids.length) loadDecks(ids);
+  }
+}
+modeButtons.forEach(button => button.addEventListener('click', () => switchMode(button.dataset.mode)));
 deckButton.addEventListener('click', () => {
   deckTree.open(selectedIds);
   deckDialog.showModal();
@@ -103,7 +174,8 @@ async function fetchDeck(deck, signal) {
   const entries = await response.json();
   if (!Array.isArray(entries) || entries.length !== deck.count ||
       entries.some(item => !item || typeof item.word !== 'string' || !item.word.trim() ||
-        ['korean', 'english', 'synonyms', 'example'].some(key =>
+        (deck.mode === 'korean' && (typeof item.meaning !== 'string' || !item.meaning.trim())) ||
+        (deck.mode === 'korean' ? ['meaning', 'synonyms', 'example'] : ['korean', 'english', 'synonyms', 'example']).some(key =>
           item[key] != null && typeof item[key] !== 'string'))) {
     throw new Error(deck.name + ' 데이터 형식을 확인해 주세요.');
   }
@@ -112,6 +184,7 @@ async function fetchDeck(deck, signal) {
     word: item.word,
     korean: item.korean ?? '',
     english: item.english ?? '',
+    meaning: item.meaning ?? '',
     synonyms: item.synonyms ?? '',
     example: item.example ?? ''
   }));
@@ -121,6 +194,7 @@ async function loadDecks(ids) {
   activeDeckLoad?.abort();
   const request = new AbortController();
   activeDeckLoad = request;
+  ids = [...new Set(ids)].filter(id => modeCatalog().some(deck => deck.id === id));
   const decks = ids.map(id => decksById.get(id));
   table.setAttribute('aria-busy', 'true');
   quizButton.disabled = true;
@@ -162,11 +236,11 @@ tableBody.addEventListener('change', event => {
 });
 
 $('reset-progress').addEventListener('click', () => {
-  if (!window.confirm('모든 단어장의 체크 기록을 지울까요?')) return;
+  if (!window.confirm((mode === 'korean' ? '국어' : '영어') + ' 단어장의 체크 기록을 지울까요?')) return;
   checkedIds.clear();
   setRowsChecked(getDataRows(), false);
   showAllBtn.click();
-  selectionStatus.textContent = '모든 단어장의 학습 기록을 초기화했습니다.';
+  selectionStatus.textContent = (mode === 'korean' ? '국어' : '영어') + ' 단어장의 학습 기록을 초기화했습니다.';
 });
 
 function getQuizRows() {
@@ -197,19 +271,21 @@ quizStartButton.addEventListener('click', () => {
     return;
   }
 
-  const direction = quizSetup.querySelector('input[name="quiz-direction"]:checked').value;
+  const direction = mode === 'korean' ? 'korean' : quizSetup.querySelector('input[name="quiz-direction"]:checked').value;
   const rowsById = new Map(rows.map(row => [row.dataset.quizId, row]));
   const studyScroll = window.scrollY;
   quizSetup.close();
   $('study-view').hidden = true;
   $('quiz-view').hidden = false;
   document.body.classList.add('quiz-active');
+  modeButtons.forEach(button => { button.disabled = true; });
   window.scrollTo(0, 0);
 
   startQuiz(rows.map(row => quizRowData.get(row)), direction, results => {
     $('quiz-view').hidden = true;
     $('study-view').hidden = false;
     document.body.classList.remove('quiz-active', 'allow-scroll');
+    modeButtons.forEach(button => { button.disabled = false; });
     if (results) {
       let correct = 0;
       for (const [id, checked] of results) {
@@ -313,7 +389,8 @@ function renderWords(words) {
     const row = document.createElement('tr');
     row.dataset.quizId = word.id;
     quizRowData.set(row, word);
-    [word.word, word.korean, word[column]].forEach(text => {
+    [word.word, mode === 'korean' ? word.meaning : word.korean,
+      word[column] || (mode === 'korean' ? missingExample : '')].forEach(text => {
       const cell = document.createElement('td');
       cell.textContent = text;
       row.appendChild(cell);
@@ -387,9 +464,9 @@ table.addEventListener('pointerleave', () => {
   updateHiddenColumn();
 });
 
-setColumn(column);
+updateModeUI();
 updateRowColors();
 deckButton.disabled = false;
 const savedIds = Array.isArray(saved.selected) ? saved.selected : [];
-const restoredIds = catalog.filter(deck => savedIds.includes(deck.id)).map(deck => deck.id);
+const restoredIds = modeCatalog().filter(deck => savedIds.includes(deck.id)).map(deck => deck.id);
 if (restoredIds.length) loadDecks(restoredIds);

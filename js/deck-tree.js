@@ -22,7 +22,7 @@ function buildTree(catalog, folderRoots) {
       parent.decks.push(deck);
       parent.wordCount += deck.count;
     }
-    parent.files.push({ deck, name: filename.replace(/\.json$/i, '') });
+    parent.files.push({ deck, name: deck.label || filename.replace(/\.json$/i, '') });
   }
   return root;
 }
@@ -129,7 +129,7 @@ export function createDeckTree(container, catalog, status, folderRoots) {
       setSelection(ids);
       if (opened) return;
       for (const { node, details } of folderInputs) {
-        details.open = node.path === '학교' || node.path === '학교/2026' ||
+        details.open = node.path === '국어 2학기' || node.path === '학교' || node.path === '학교/2026' ||
           node.decks.some(deck => selected.has(deck.id));
       }
       opened = true;

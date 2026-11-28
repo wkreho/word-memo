@@ -3,15 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>English Word Memo</title>
+  <title>Word Memo</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./css/style.css">
 </head>
 <body>
+  <header class="mode-header">
+    <h1>Word Memo</h1>
+    <nav class="toolbar" aria-label="학습 모드">
+      <button type="button" data-mode="english" aria-pressed="true">영어 단어 암기</button>
+      <button type="button" data-mode="korean" aria-pressed="false">국어 단어 암기</button>
+    </nav>
+  </header>
   <main id="study-view" class="study-shell">
     <header class="study-header">
       <div>
-        <h1>English Word Memo</h1>
         <p id="selected-decks">단어장을 선택해 주세요.</p>
         <p id="load-status" role="status" aria-live="polite">총 0단어 · 0개 단어장</p>
         <p id="storage-status" role="status" hidden>이 브라우저에서는 학습 기록을 저장할 수 없습니다.</p>
@@ -34,8 +40,10 @@
     </dialog>
 
     <div class="toolbar" role="group" aria-label="암기 표 보기">
+      <span id="english-columns" class="column-controls">
       <button class="source-btn" type="button" data-column="english" aria-pressed="true">영어 정의</button>
       <button class="source-btn" type="button" data-column="synonyms" aria-pressed="false">동의어</button>
+      </span>
       <label for="hidden-column">열 숨기기</label>
       <select id="hidden-column">
         <option value="">마우스에 따라 숨기기</option>
@@ -58,7 +66,8 @@
     <dialog id="quiz-setup" aria-labelledby="quiz-setup-title">
       <h2 id="quiz-setup-title">퀴즈 준비</h2>
       <p id="quiz-target-count"></p>
-      <fieldset>
+      <p id="korean-quiz-description" hidden>출제 방식: 뜻 + 예문 → 단어</p>
+      <fieldset id="english-directions">
         <legend>시험 방향</legend>
         <label><input type="radio" name="quiz-direction" value="en-ko" checked>영어 → 한국어</label>
         <label><input type="radio" name="quiz-direction" value="ko-en">한국어 → 영어</label>
@@ -83,7 +92,7 @@
     <p id="selection-status" role="status" aria-live="polite"></p>
     <table id="vocab-table">
       <thead>
-        <tr><th scope="col">단어</th><th scope="col">한국어</th><th id="detail-heading" scope="col">영어 정의</th><th scope="col">체크</th></tr>
+        <tr><th scope="col">단어</th><th id="meaning-heading" scope="col">한국어</th><th id="detail-heading" scope="col">영어 정의</th><th scope="col">체크</th></tr>
       </thead>
       <tbody id="vocab-body"></tbody>
     </table>
@@ -91,14 +100,19 @@
 
   <main id="quiz-view" class="quiz-shell" hidden>
     <header class="topbar">
-      <div><h1>영어 퀴즈</h1><p id="direction-label"></p></div>
+      <div><h1 id="quiz-title">영어 퀴즈</h1><p id="direction-label"></p></div>
       <button id="cancel-quiz" type="button">취소하고 돌아가기</button>
     </header>
 
     <section id="question-panel" aria-label="퀴즈 문제" hidden>
       <div class="question-area">
         <p id="progress"></p>
+        <p id="question-label" class="question-label" hidden>뜻</p>
         <h2 id="question"></h2>
+        <div id="question-example-panel" hidden>
+          <p class="question-label">예문</p>
+          <p id="question-example"></p>
+        </div>
       </div>
       <div>
         <label class="answer-label" id="answer-label" for="answer-input">정답 입력</label>
@@ -144,7 +158,7 @@
   </main>
 
   <script type="module">
-    import('./js/app.js?v=3').catch(error => {
+    import('./js/app.js?v=5').catch(error => {
       document.getElementById('load-status').textContent = '단어장 목록을 불러오지 못했습니다. 페이지를 새로고침해 주세요.';
       console.error(error);
     });

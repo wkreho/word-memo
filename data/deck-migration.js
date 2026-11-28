@@ -81,3 +81,24 @@ export function migrateProgress(saved) {
 
   return { ...saved, deckLayout, selected: [...selected], checked: [...checked] };
 }
+
+// 국어 1쿼터 법률·경제: 뒤의 징수(기존 145)를 앞의 징수(33)에 통합합니다.
+// 기존 영어 deckLayout과 별개로 한 번만 이전합니다. 위치는 0부터 셉니다.
+export const koreanDeckLayout = 1;
+
+export function migrateKoreanProgress(saved) {
+  if (saved.koreanDeckLayout === koreanDeckLayout) return saved;
+  const prefix = 'korean/q1/law-economy:';
+  const checked = new Set(Array.isArray(saved.checked) ? saved.checked : []);
+  const oldChecks = new Set(checked);
+  for (let oldIndex = 0; oldIndex < 150; oldIndex += 1) {
+    checked.delete(prefix + oldIndex);
+  }
+  for (let oldIndex = 0; oldIndex < 150; oldIndex += 1) {
+    if (oldIndex === 33 || oldIndex === 145 || !oldChecks.has(prefix + oldIndex)) continue;
+    checked.add(prefix + (oldIndex > 145 ? oldIndex - 1 : oldIndex));
+  }
+  // 기존 중복 병합 규칙과 같이 두 원본이 모두 완료된 경우에만 완료로 남깁니다.
+  if (oldChecks.has(prefix + 33) && oldChecks.has(prefix + 145)) checked.add(prefix + 33);
+  return { ...saved, koreanDeckLayout, checked: [...checked] };
+}

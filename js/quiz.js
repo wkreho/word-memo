@@ -21,7 +21,8 @@ export function startQuiz(words, quizDirection, onExit) {
   onQuizExit = onExit;
   roundNumber = 0;
   latestResults.clear();
-  $('direction-label').textContent = direction === 'en-ko' ? '영어 → 한국어' : '한국어 → 영어';
+  $('direction-label').textContent = direction === 'korean' ? '뜻 + 예문 → 단어' : direction === 'en-ko' ? '영어 → 한국어' : '한국어 → 영어';
+  $('show-hint').hidden = direction === 'korean';
   startRound(allWords);
 }
 
@@ -197,6 +198,7 @@ function matchesAnswer(value, answer) {
 function isCorrectAnswer(word, answer) {
   const normalized = normalizeAnswer(answer);
   if (!normalized) return false;
+  if (direction === 'korean') return normalized === normalizeAnswer(word.word);
   const candidates = direction === 'ko-en' ? [word.word] : koreanAnswers(word.korean);
   return candidates.some(candidate => matchesAnswer(candidate, normalized));
 }
@@ -232,11 +234,15 @@ function showQuestion() {
   $('submit-answer').hidden = false;
   $('next-question').hidden = true;
   $('progress').textContent = (questionIndex + 1) + ' / ' + roundWords.length;
-  $('question').className = direction === 'ko-en' ? 'korean-question' : '';
-  $('question').textContent = direction === 'en-ko' ? word.word :
+  const korean = direction === 'korean';
+  $('question-label').hidden = !korean;
+  $('question-example-panel').hidden = !korean;
+  $('question-example').textContent = korean ? (word.example || '등록된 예문이 없습니다') : '';
+  $('question').className = korean ? 'meaning-question' : direction === 'ko-en' ? 'korean-question' : '';
+  $('question').textContent = korean ? word.meaning : direction === 'en-ko' ? word.word :
     (word.korean || '(등록된 한국어 뜻이 없습니다.)');
-  $('answer-label').textContent = direction === 'en-ko' ? '한국어 뜻 입력' : '영어 단어 입력';
-  answerInput.lang = direction === 'en-ko' ? 'ko' : 'en';
+  $('answer-label').textContent = korean ? '단어 입력' : direction === 'en-ko' ? '한국어 뜻 입력' : '영어 단어 입력';
+  answerInput.lang = korean || direction === 'en-ko' ? 'ko' : 'en';
   answerInput.focus({ preventScroll: true });
   fitLayout();
 }
@@ -258,10 +264,10 @@ function submitAnswer() {
   $('feedback-title').textContent = correct ? '✅ 정답' : '❌ 오답';
   $('feedback-title').className = correct ? 'correct' : 'incorrect';
   $('correct-word').textContent = word.word;
-  $('correct-korean').textContent = word.korean || '(등록된 한국어 뜻이 없습니다.)';
+  $('correct-korean').textContent = direction === 'korean' ? word.meaning : word.korean || '(등록된 한국어 뜻이 없습니다.)';
   $('submitted-answer').textContent = correct ? '' : '입력한 답: ' + answerInput.value;
   $('example-sentence').textContent = word.example;
-  $('example-sentence').hidden = !word.example;
+  $('example-sentence').hidden = direction === 'korean' || !word.example;
   $('feedback').hidden = false;
   $('submit-answer').hidden = true;
   $('next-question').textContent = questionIndex + 1 === roundWords.length ? '결과 보기' : '다음 문제';

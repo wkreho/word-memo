@@ -2,7 +2,8 @@
 export const folderRoots = {
   collection: ['학교', '2026', 'Collection'],
   'wordly-wise': ['학교', '2026', 'Wordly Wise'],
-  sat: ['SAT']
+  sat: ['SAT'],
+  korean: []
 };
 
 // 단어장을 추가할 때 JSON 배열 파일과 이 목록의 항목을 함께 추가합니다.
@@ -36,5 +37,9 @@ export const catalog = [
   {"id":"sat/2","name":"SAT Set 2","path":"./data/sat/2.json","count":200},
   {"id":"sat/3","name":"SAT Set 3","path":"./data/sat/3.json","count":200},
   {"id":"sat/4","name":"SAT Set 4","path":"./data/sat/4.json","count":200},
-  {"id":"sat/5","name":"SAT Set 5","path":"./data/sat/5.json","count":191}
+  {"id":"sat/5","name":"SAT Set 5","path":"./data/sat/5.json","count":191},
+  {"id":"korean/q1/culture-art","name":"1쿼터 문화·예술","label":"문화·예술","mode":"korean","path":"./data/korean/국어 2학기/1쿼터/문화_예술.json","count":150},
+  {"id":"korean/q1/law-economy","name":"1쿼터 법률·경제","label":"법률·경제","mode":"korean","path":"./data/korean/국어 2학기/1쿼터/법률_경제.json","count":149},
+  {"id":"korean/q2/humanities-philosophy","name":"2쿼터 인문·철학","label":"인문·철학","mode":"korean","path":"./data/korean/국어 2학기/2쿼터/인문_철학.json","count":150},
+  {"id":"korean/q2/science-technology","name":"2쿼터 과학·기술","label":"과학·기술","mode":"korean","path":"./data/korean/국어 2학기/2쿼터/과학_기술.json","count":150}
 ];
