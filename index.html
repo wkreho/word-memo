@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Word Memo</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/style.css?v=7">
 </head>
 <body>
   <header class="mode-header">
@@ -90,12 +90,14 @@
       <span id="visible-count"></span>
     </div>
     <p id="selection-status" role="status" aria-live="polite"></p>
-    <table id="vocab-table">
-      <thead>
-        <tr><th scope="col">단어</th><th id="meaning-heading" scope="col">한국어</th><th id="detail-heading" scope="col">영어 정의</th><th scope="col">체크</th></tr>
-      </thead>
-      <tbody id="vocab-body"></tbody>
-    </table>
+    <div class="table-scroll" role="region" aria-label="단어 표">
+      <table id="vocab-table">
+        <thead>
+          <tr><th scope="col">단어</th><th id="meaning-heading" scope="col">한국어</th><th id="detail-heading" scope="col">영어 정의</th><th scope="col">체크</th></tr>
+        </thead>
+        <tbody id="vocab-body"></tbody>
+      </table>
+    </div>
   </main>
 
   <main id="quiz-view" class="quiz-shell" hidden>
@@ -158,7 +160,7 @@
   </main>
 
   <script type="module">
-    import('./js/app.js?v=5').catch(error => {
+    import('./js/app.js?v=7').catch(error => {
       document.getElementById('load-status').textContent = '단어장 목록을 불러오지 못했습니다. 페이지를 새로고침해 주세요.';
       console.error(error);
     });

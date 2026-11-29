@@ -297,3 +297,19 @@ body.quiz-active .mode-header h1 { font-size: 1rem; margin-bottom: 6px; }
 body.quiz-active .mode-header .toolbar { margin-bottom: 0; }
 body.quiz-active .quiz-shell { flex: 1; height: auto; max-height: none; }
 body.allow-scroll .quiz-shell { min-height: auto; }
+
+/* 국어 표만 10 / 38 / 46 / 6 비율로 배치합니다. */
+#study-view[data-mode="korean"] .table-scroll { overflow-x: auto; }
+#study-view[data-mode="korean"] #vocab-table { min-width: 32rem; }
+#study-view[data-mode="korean"] #vocab-table th:first-child { width: 10%; }
+#study-view[data-mode="korean"] #vocab-table th:nth-child(2) { width: 38%; }
+#study-view[data-mode="korean"] #vocab-table th:nth-child(3) { width: 46%; }
+#study-view[data-mode="korean"] #vocab-table th:last-child { width: 6%; }
+
+/* 좁은 화면에서는 단어와 체크 열의 공간을 확보하고 예문이 나머지를 채웁니다. */
+@media (max-width: 70rem) {
+  #study-view[data-mode="korean"] #vocab-table th:first-child { width: 5.5rem; }
+  #study-view[data-mode="korean"] #vocab-table th:nth-child(2) { width: 34%; }
+  #study-view[data-mode="korean"] #vocab-table th:nth-child(3) { width: auto; }
+  #study-view[data-mode="korean"] #vocab-table th:last-child { width: 4.25rem; }
+}

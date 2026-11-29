@@ -1,5 +1,5 @@
 // Use one version for the module graph and its deck data.
-const assetVersion = new URL(import.meta.url).search || '?v=5';
+const assetVersion = new URL(import.meta.url).search || '?v=7';
 const [{ catalog, folderRoots }, { startQuiz }, { createDeckTree }, { deckLayout, migrateProgress, koreanDeckLayout, migrateKoreanProgress }] = await Promise.all([
   import('../data/catalog.js' + assetVersion),
   import('./quiz.js' + assetVersion),
@@ -91,6 +91,8 @@ document.querySelectorAll('[data-column]').forEach(button => {
 
 let deckTree;
 function updateModeUI() {
+  $('study-view').dataset.mode = mode;
+  table.parentElement.tabIndex = mode === 'korean' ? 0 : -1;
   modeButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
   $('english-columns').hidden = mode === 'korean';
   $('meaning-heading').textContent = mode === 'korean' ? '뜻' : '한국어';
