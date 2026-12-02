@@ -294,9 +294,18 @@ body.allow-scroll .quiz-shell { height: auto; min-height: 100%; max-height: none
 body.quiz-active { display: flex; flex-direction: column; gap: 10px; }
 body.quiz-active .mode-header { flex: none; margin-bottom: 0; }
 body.quiz-active .mode-header h1 { font-size: 1rem; margin-bottom: 6px; }
-body.quiz-active .mode-header .toolbar { margin-bottom: 0; }
+body:has(#quiz-setup[open]) .mode-header .toolbar,
+body.quiz-active .mode-header .toolbar { display: none; }
 body.quiz-active .quiz-shell { flex: 1; height: auto; max-height: none; }
 body.allow-scroll .quiz-shell { min-height: auto; }
+
+/* Keep the extra space with the Korean question and let tall prompts flow down. */
+#question-panel:has(#question-example-panel:not([hidden])) { justify-content: safe center; }
+.question-area:has(#question-example-panel:not([hidden])) { margin-bottom: 20px; }
+body.quiz-active.allow-scroll:has(#question-example-panel:not([hidden])) {
+  height: auto;
+  min-height: 100dvh;
+}
 
 /* 국어 표만 10 / 38 / 46 / 6 비율로 배치합니다. */
 #study-view[data-mode="korean"] .table-scroll { overflow-x: auto; }
